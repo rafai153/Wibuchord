@@ -310,9 +310,9 @@ wibuchord/
 
 ## 11. Status Saat Ini (2026-12-22)
 
-- **DB lokal Supabase** (Podman): 134 lagu ter-scrape (91 Yorushika + 43 YOASOBI), chord+lirik+lengkap, capo + romaji terisi, slug bersih (tanpa suffix `-2`), 0 chord_sheet korup
+- **DB lokal Supabase** (Podman): 200 lagu ter-scrape (91 Yorushika + 43 YOASOBI + 66 ZUTOMAYO), chord+lirik+lengkap, capo + romaji terisi, slug bersih (tanpa suffix `-2`), 0 chord_sheet korup
 - **Scraper**: `scripts/scrape-ufret.ts` — auto romaji, dedupe (prefer `normal-chord`), parser JS array via JSON.parse (decode `\r`/`\uXXXX`), dua format chord (JS array + ruby HTML), cleanup baris stale, CLI filter artist: `tsx scripts/scrape-ufret.ts yoasobi`
-- **Chord images**: 266 PNG valid di `public/chord_data/` (268 chord unik; 2 chord `G9/F` & `Dm6/F` tidak tersedia di u-FRET → fallback nama chord)
+- **Chord images**: 319 PNG valid di `public/chord_data/` (321 chord unik termasuk ZUTOMAYO; 2 chord `G9/F` & `Dm6/F` tidak tersedia di u-FRET → fallback nama chord)
 - **Layout halaman lagu (ala u-FRET)**: header nav + language switcher, footer 4 kolom, panel fitur sebelum lirik (instrumen, capo, transpose, romaji, auto-scroll inline), sidebar kiri (artis, info lagu, daftar lagu lain), sidebar kanan (iklan + saran chord mirip berbasis Jaccard chord progression, `src/lib/similar.ts`)
 - **Build**: sukses (Next 16.5.3, cacheComponents)
 - **Routes**: `/[lang]`, `/[lang]/[artist]`, `/[lang]/[artist]/[song]` semua 200

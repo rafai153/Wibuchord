@@ -36,6 +36,8 @@ export const metadata: Metadata = {
     'YOASOBI',
     'Yorushika',
     'Yoasobi',
+    'ずっと真夜中でいいのに。',
+    'ZUTOMAYO',
     'romaji lyrics',
   ],
   authors: [{ name: SITE_NAME }],

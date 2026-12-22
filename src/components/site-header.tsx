@@ -39,6 +39,9 @@ export function SiteHeader({ lang, t }: SiteHeaderProps) {
             <Link href={`/${lang}/yoasobi`} className="transition hover:text-white">
               YOASOBI
             </Link>
+            <Link href={`/${lang}/zutomayo`} className="transition hover:text-white">
+              ZUTOMAYO
+            </Link>
           </nav>
         </div>
 
@@ -103,7 +106,16 @@ export function SiteHeader({ lang, t }: SiteHeaderProps) {
                 className="flex items-center justify-between py-3 text-white transition hover:text-white/70"
                 onClick={() => setDrawerOpen(false)}
               >
-                YOASOBI (Yoasobi)
+                 YOASOBI (Yoasobi)
+              </Link>
+            </li>
+            <li>
+              <Link
+                href={`/${lang}/zutomayo`}
+                className="flex items-center justify-between py-3 text-white transition hover:text-white/70"
+                onClick={() => setDrawerOpen(false)}
+              >
+                ずっと真夜中でいいのに。 (ZUTOMAYO)
               </Link>
             </li>
           </ul>

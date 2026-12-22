@@ -59,6 +59,11 @@ export function SiteFooter({ lang, t }: SiteFooterProps) {
                   YOASOBI
                 </Link>
               </li>
+              <li>
+                <Link href={`/${lang}/zutomayo`} className="hover:text-zinc-900 hover:underline">
+                  ずっと真夜中でいいのに。
+                </Link>
+              </li>
             </ul>
           </div>
 

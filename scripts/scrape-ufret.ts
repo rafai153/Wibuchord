@@ -24,6 +24,12 @@ const ARTISTS = [
     name_en: 'Yoasobi',
     ufret_url: `${UFRET_BASE}/artist.php?data=${encodeURIComponent('YOASOBI')}`,
   },
+  {
+    slug: 'zutomayo',
+    name_ja: 'ずっと真夜中でいいのに。',
+    name_en: 'ZUTOMAYO',
+    ufret_url: `${UFRET_BASE}/artist.php?data=${encodeURIComponent('ずっと真夜中でいいのに。')}`,
+  },
 ]
 
 const USER_AGENT =
@@ -88,6 +94,7 @@ function parseSongList(html: string): { ufret_id: string; title_ja: string }[] {
       .replace(/動画プラス/g, '')
       .replace(/ヨルシカ/g, '')
       .replace(/YOASOBI/g, '')
+      .replace(/ずっと真夜中でいいのに。/g, '')
       .replace(/\s+/g, ' ')
       .trim()
 
@@ -235,6 +242,7 @@ function parseSongPage(html: string, fallbackTitle: string, songId: string): Son
       .replace(/初心者ver/g, '')
       .replace(/ヨルシカ/g, '')
       .replace(/YOASOBI/g, '')
+      .replace(/ずっと真夜中でいいのに。/g, '')
       .replace(/\s+/g, ' ')
       .trim() || fallbackTitle
 
