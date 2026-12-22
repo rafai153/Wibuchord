@@ -15,9 +15,10 @@ export function AutoScroll({ t }: AutoScrollProps) {
 
     let raf = 0
     let last = performance.now()
+    let pending = 0
 
     const step = (now: number) => {
-      const dt = now - last
+      const dt = Math.min(now - last, 100)
       last = now
 
       const atBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2
@@ -26,7 +27,13 @@ export function AutoScroll({ t }: AutoScrollProps) {
         return
       }
 
-      window.scrollBy(0, (speed * 4 * dt) / 1000)
+      pending += (speed * 4 * dt) / 1000
+      const pixels = Math.floor(pending)
+      if (pixels > 0) {
+        pending -= pixels
+        window.scrollBy(0, pixels)
+      }
+
       raf = requestAnimationFrame(step)
     }
 
