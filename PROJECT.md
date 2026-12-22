@@ -221,7 +221,7 @@ wibuchord/
   - **Chord diagram (PNG u-Fret)** di atas: `<ChordDiagram>` 48×40 — `/chord_data/<dir>/<name>.png` (nut kiri → fret kanan)
   - **Chord name** di bawah diagram: `font-bold text-[14px] text-rose-600` (seperti `<rt>`)
   - **Lyrics** di bawah lagi: `text-[16px] font-bold text-zinc-700`, per suku kata `<span class="inline-block">` (seperti `.col`)
-- **Romaji toggle (BUTTON, bukan checkbox)**: klik → lirik berubah ke romaji (Kuroshiro `to: 'romaji'`). **Dual display**: romaji di kiri, kanji di kanan (hanya jika teks mengandung kanji, regex `\p{Script=Han}`)
+- **Romaji toggle (BUTTON, bukan checkbox)**: klik → lirik berubah **hanya ke romaji** (tanpa kanji)
 - **Romaji toggle instan**: `romaji` sudah tersimpan per segmen lirik di DB (precompute server-side); klik tombol langsung menampilkan tanpa init kamus di browser
 - **Alignment**: baris `items-end` + tiap pair `justify-end` agar lirik tanpa chord (sebelum bracket pertama) sejajar baseline dengan lirik lain; jarak antar baris `space-y-3`
 - **Data interleaved**: scraper menyimpan segmen `[chord, lyric, chord, lyric, ...]` — renderer mem-pair chord dengan lyric yang mengikutinya

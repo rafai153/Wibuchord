@@ -41,28 +41,14 @@ export function ChordSheet({ rows, capoDefault, locale, t }: ChordSheetProps) {
   const [semitones, setSemitones] = useState(0)
   const [romajiEnabled, setRomajiEnabled] = useState(false)
 
-  function hasKanji(text: string): boolean {
-    return /[\p{Script=Han}]/u.test(text)
-  }
-
-  function renderLyricDual(lyric: LyricSegment) {
+  function renderLyricText(lyric: LyricSegment) {
     const { text, romaji } = lyric
 
     if (!romajiEnabled || !romaji) {
       return <span className="inline-block">{text}</span>
     }
 
-    if (!hasKanji(text)) {
-      return <span className="inline-block">{romaji}</span>
-    }
-
-    return (
-      <span className="inline-block">
-        <span className="text-zinc-500 dark:text-zinc-400">{romaji}</span>
-        <span className="mx-1 text-zinc-300 dark:text-zinc-600">/</span>
-        <span className="text-zinc-700 dark:text-zinc-300">{text}</span>
-      </span>
-    )
+    return <span className="inline-block">{romaji}</span>
   }
 
   return (
@@ -125,7 +111,7 @@ export function ChordSheet({ rows, capoDefault, locale, t }: ChordSheetProps) {
                     <span className="mt-1 text-[16px] font-bold leading-6 text-zinc-700 dark:text-zinc-300">
                       {pair.lyrics.map((lyric, k) => (
                         <span key={k} className="inline-block">
-                          {renderLyricDual(lyric)}
+                          {renderLyricText(lyric)}
                         </span>
                       ))}
                     </span>
