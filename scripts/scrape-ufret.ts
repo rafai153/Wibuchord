@@ -30,7 +30,33 @@ const ARTISTS = [
     name_en: 'ZUTOMAYO',
     ufret_url: `${UFRET_BASE}/artist.php?data=${encodeURIComponent('ずっと真夜中でいいのに。')}`,
   },
+  {
+    slug: 'mrs-green-apple',
+    name_ja: 'Mrs. GREEN APPLE',
+    name_en: 'MRS. GREEN APPLE',
+    ufret_url: `${UFRET_BASE}/artist.php?data=${encodeURIComponent('Mrs. GREEN APPLE')}`,
+  },
+  {
+    slug: 'back-number',
+    name_ja: 'back number',
+    name_en: 'back number',
+    ufret_url: `${UFRET_BASE}/artist.php?data=${encodeURIComponent('back number')}`,
+  },
 ]
+
+const ARTIST_NAME_PATTERNS = [...new Set(ARTISTS.flatMap((artist) => [artist.name_ja, artist.name_en]))]
+
+function cleanSongTitle(raw: string): string {
+  let title = raw
+  for (const name of ARTIST_NAME_PATTERNS) {
+    title = title.split(name).join('')
+  }
+  return title
+    .replace(/初心者ver/g, '')
+    .replace(/動画プラス/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
 
 const USER_AGENT =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36'
@@ -67,9 +93,11 @@ type SongMeta = {
   chord_sheet: ChordRow[]
 }
 
-function parseSongList(html: string): { ufret_id: string; title_ja: string }[] {
+type SongCandidate = { ufret_id: string; priority: number }
+
+function parseSongList(html: string): { title_ja: string; candidates: SongCandidate[] }[] {
   const $ = cheerio.load(html)
-  const seen = new Map<string, { ufret_id: string; title_ja: string; priority: number }>()
+  const seen = new Map<string, SongCandidate[]>()
 
   $('a[href*="song.php?data="]').each((_, el) => {
     const href = $(el).attr('href') ?? ''
@@ -89,24 +117,19 @@ function parseSongList(html: string): { ufret_id: string; title_ja: string }[] {
     // Prefer the normal-chord entry over beginner/plus variants
     const priority = isNormal ? 0 : isBeginner ? 2 : 1
 
-    const title = rawText
-      .replace(/初心者ver/g, '')
-      .replace(/動画プラス/g, '')
-      .replace(/ヨルシカ/g, '')
-      .replace(/YOASOBI/g, '')
-      .replace(/ずっと真夜中でいいのに。/g, '')
-      .replace(/\s+/g, ' ')
-      .trim()
+    const title = cleanSongTitle(rawText)
 
     if (!title) return
 
-    const existing = seen.get(title)
-    if (!existing || priority < existing.priority) {
-      seen.set(title, { ufret_id, title_ja: title, priority })
+    const candidates = seen.get(title) ?? []
+    if (!candidates.some((c) => c.ufret_id === ufret_id)) {
+      candidates.push({ ufret_id, priority })
+      candidates.sort((a, b) => a.priority - b.priority)
+      seen.set(title, candidates)
     }
   })
 
-  return [...seen.values()].map(({ ufret_id, title_ja }) => ({ ufret_id, title_ja }))
+  return [...seen.entries()].map(([title_ja, candidates]) => ({ title_ja, candidates }))
 }
 
 function decodeJsEscapes(input: string): string {
@@ -237,14 +260,10 @@ function parseSongPage(html: string, fallbackTitle: string, songId: string): Son
   const $ = cheerio.load(html)
 
   const title =
-    $('h1').first().text().trim()
-      .replace(/\s*動画プラス\s*$/, '')
-      .replace(/初心者ver/g, '')
-      .replace(/ヨルシカ/g, '')
-      .replace(/YOASOBI/g, '')
-      .replace(/ずっと真夜中でいいのに。/g, '')
-      .replace(/\s+/g, ' ')
-      .trim() || fallbackTitle
+    cleanSongTitle(
+      $('h1').first().text().trim()
+        .replace(/\s*動画プラス\s*$/, '')
+    ) || cleanSongTitle(fallbackTitle)
 
   const lyricist = $('.p-detail-head__lyrics span').first().text().trim() || null
   const composer = $('.p-detail-head__lyrics span').last().text().trim() || lyricist
@@ -373,39 +392,42 @@ async function main() {
     // Fetch and parse everything first so a failed request never wipes existing data
     const parsed: { meta: SongMeta; slug: string }[] = []
     for (const song of songs) {
-      try {
-        const songHtml = await fetchHtml(`${UFRET_BASE}/song.php?data=${song.ufret_id}`)
-        const meta = parseSongPage(songHtml, song.title_ja, song.ufret_id)
-        meta.ufret_id = song.ufret_id
+      let lastError: Error | null = null
+      for (const candidate of song.candidates) {
+        try {
+          const songHtml = await fetchHtml(`${UFRET_BASE}/song.php?data=${candidate.ufret_id}`)
+          const meta = parseSongPage(songHtml, song.title_ja, candidate.ufret_id)
+          meta.ufret_id = candidate.ufret_id
 
-        meta.title_romaji = await kuroshiro.convert(meta.title_ja, { to: 'romaji', mode: 'normal' })
-        meta.chord_sheet = await withLyricRomaji(
-          meta.chord_sheet,
-          (text) => kuroshiro.convert(text, { to: 'romaji', mode: 'normal' }),
-          lyricRomajiCache
-        )
+          meta.title_romaji = await kuroshiro.convert(meta.title_ja, { to: 'romaji', mode: 'normal' })
+          meta.chord_sheet = await withLyricRomaji(
+            meta.chord_sheet,
+            (text) => kuroshiro.convert(text, { to: 'romaji', mode: 'normal' }),
+            lyricRomajiCache
+          )
 
-        parsed.push({ meta, slug: uniqueSlug(meta.title_ja) })
-      } catch (err) {
-        console.warn(`  ⚠ skipped ${song.title_ja} (${song.ufret_id}): ${(err as Error).message}`)
+          parsed.push({ meta, slug: uniqueSlug(meta.title_ja) })
+          lastError = null
+          break
+        } catch (err) {
+          lastError = err as Error
+        }
+        await sleep(1200)
+      }
+
+      if (lastError) {
+        console.warn(`  ⚠ skipped ${song.title_ja} (${song.candidates.map((c) => c.ufret_id).join(', ')}): ${lastError.message}`)
       }
       await sleep(1200)
     }
 
     // Replace stale rows (old beginner/plus-chord entries, old slugs) before upserting
-    const keepIds = new Set(songs.map((s) => s.ufret_id))
-    const successIds = new Set(parsed.map((p) => p.meta.ufret_id))
     const { data: existingRows } = await supabase
       .from('songs')
-      .select('id, ufret_id')
+      .select('id')
       .eq('artist_id', artistRow.id)
 
-    const staleIds = (existingRows ?? [])
-      .filter(
-        (row) =>
-          !row.ufret_id || !keepIds.has(row.ufret_id as string) || successIds.has(row.ufret_id as string)
-      )
-      .map((row) => row.id as string)
+    const staleIds = (existingRows ?? []).map((row) => row.id as string)
 
     if (staleIds.length > 0) {
       const { error: deleteError } = await supabase.from('songs').delete().in('id', staleIds)
