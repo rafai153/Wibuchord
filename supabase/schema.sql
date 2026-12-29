@@ -21,6 +21,8 @@ create table if not exists songs (
   composer text,
   capo_default int default 0,
   chord_sheet jsonb not null default '[]'::jsonb,
+  source text not null default 'ufret',
+  source_url text,
   created_at timestamptz default now(),
   updated_at timestamptz default now(),
   unique(artist_id, ufret_id),
@@ -29,6 +31,7 @@ create table if not exists songs (
 
 create index if not exists idx_songs_artist on songs(artist_id);
 create index if not exists idx_songs_slug on songs(slug);
+create index if not exists idx_songs_source on songs(source);
 
 -- Allow public read (anon key)
 alter table artists enable row level security;

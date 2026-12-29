@@ -3,6 +3,7 @@ import { getSupabase } from '@/lib/supabase'
 import { fallbackArtists, fallbackSongs } from '@/lib/seed-data'
 import type { Artist, ChordRow, Song, SongSuggestion } from '@/lib/types'
 import { getChordNames } from '@/lib/similar'
+import { resolveSongSource } from '@/lib/song-source'
 
 function hasSupabase() {
   return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)
@@ -106,6 +107,8 @@ export async function getSongBySlug(
       composer: fallback.composer,
       capo_default: fallback.capo_default,
       chord_sheet: fallback.chord_sheet,
+      source: 'ufret',
+      source_url: null,
       artist,
     }
   }
@@ -123,7 +126,7 @@ export async function getSongBySlug(
 
   const { data, error } = await supabase
     .from('songs')
-    .select('id, artist_id, ufret_id, slug, title_ja, title_en, title_romaji, lyricist, composer, capo_default, chord_sheet')
+    .select('*')
     .eq('artist_id', artist.id)
     .eq('slug', songSlug)
     .maybeSingle()
@@ -131,8 +134,13 @@ export async function getSongBySlug(
   if (error) throw new Error(`Failed to load song: ${error.message}`)
   if (!data) return null
 
+  const song = data as unknown as Omit<Song, 'source' | 'source_url'> & {
+    source?: string | null
+    source_url?: string | null
+  }
   return {
-    ...(data as unknown as Song),
+    ...song,
+    ...resolveSongSource(song),
     artist: artist as Artist,
   }
 }

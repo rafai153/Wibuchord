@@ -43,7 +43,9 @@ const dictionary: Record<Locale, Record<string, string>> = {
     bpm: 'BPM',
     metronome: 'Metronome',
     attribution: 'Chord data inspired by U-FRET',
-    footer: 'Chord data scraped from u-FRET for educational purposes.',
+    attributionSource: 'Chord data from {source} for educational purposes.',
+    viewSource: 'View source',
+    footer: 'Chord data scraped from U-FRET, Ultimate Guitar & ChordTela for educational purposes.',
     chordsSuffix: 'chords',
     metaDescription:
       'Chord sheets for guitar, ukulele, piano & bass — Yorushika, YOASOBI, and more. Transpose, capo, romaji lyrics, and auto-scroll.',
@@ -103,7 +105,9 @@ const dictionary: Record<Locale, Record<string, string>> = {
     bpm: 'BPM',
     metronome: 'メトロノーム',
     attribution: 'コードデータは U-FRET に由来',
-    footer: 'コードデータは u-FRET から取得（教育目的）',
+    attributionSource: '{source} のコードデータ（教育目的）',
+    viewSource: '出典を見る',
+    footer: 'コードデータは u-FRET・Ultimate Guitar・ChordTela から取得（教育目的）',
     chordsSuffix: 'コード譜',
     metaDescription:
       'ヨルシカ、YOASOBI などのギター・ウクレレ・ピアノ・ベースのコード譜。トランスポーズ、カポ、ローマ字歌詞、自動スクロールに対応。',
@@ -163,7 +167,9 @@ const dictionary: Record<Locale, Record<string, string>> = {
     bpm: 'BPM',
     metronome: 'Metronom',
     attribution: 'Data chord dari U-FRET',
-    footer: 'Data chord di-scrape dari u-FRET untuk keperluan edukasi.',
+    attributionSource: 'Data chord dari {source} untuk keperluan edukasi.',
+    viewSource: 'Lihat sumber',
+    footer: 'Data chord di-scrape dari u-FRET, Ultimate Guitar & ChordTela untuk keperluan edukasi.',
     chordsSuffix: 'Chord',
     metaDescription:
       'Chord gitar, ukulele, piano & bass untuk Yorushika, YOASOBI, dan lainnya. Transposisi, capo, lirik romaji, dan auto-scroll.',

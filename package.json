@@ -6,7 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "scrape:ufret": "tsx scripts/scrape-ufret.ts",
+    "scrape:chordtela": "tsx scripts/scrape-chordtela.ts",
+    "scrape:ultimate-guitar": "tsx scripts/scrape-ultimate-guitar.ts",
+    "fetch:chord-images": "tsx scripts/fetch-chord-images.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",

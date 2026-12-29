@@ -26,6 +26,8 @@ export type Song = {
   composer: string | null
   capo_default: number
   chord_sheet: ChordRow[]
+  source: string
+  source_url: string | null
 }
 
 export type SongListItem = {

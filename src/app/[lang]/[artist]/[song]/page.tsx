@@ -9,6 +9,16 @@ import { ChordSheet } from '@/components/chord-sheet'
 import { AdSlot } from '@/components/ad-slot'
 import { notFound } from 'next/navigation'
 
+const SOURCE_LABELS: Record<string, string> = {
+  ufret: 'U-FRET',
+  'ultimate-guitar': 'Ultimate Guitar',
+  chordtela: 'ChordTela',
+}
+
+function sourceLabel(source: string): string {
+  return SOURCE_LABELS[source] ?? source
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -243,7 +253,22 @@ async function SongContent({
 
           <AdSlot className="mt-8" slot="1234567890" format="horizontal" />
 
-          <p className="mt-6 text-xs text-zinc-400">{t.attribution}</p>
+          <p className="mt-6 text-xs text-zinc-400">
+            {t.attributionSource.replace('{source}', sourceLabel(songData.source))}
+            {songData.source_url && (
+              <>
+                {' '}
+                <a
+                  href={songData.source_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="underline hover:text-zinc-600 dark:hover:text-zinc-200"
+                >
+                  {t.viewSource}
+                </a>
+              </>
+            )}
+          </p>
         </div>
 
         <aside className="order-3 space-y-4 lg:sticky lg:top-20 lg:self-start">
