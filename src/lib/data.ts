@@ -1,7 +1,7 @@
 import { cacheLife, cacheTag } from 'next/cache'
 import { getSupabase } from '@/lib/supabase'
 import { fallbackArtists, fallbackSongs } from '@/lib/seed-data'
-import type { Artist, ChordRow, Song, SongSuggestion } from '@/lib/types'
+import type { Artist, ChordRow, Song, SongSearchItem, SongSuggestion } from '@/lib/types'
 import { getChordNames } from '@/lib/similar'
 import { resolveSongSource } from '@/lib/song-source'
 
@@ -187,6 +187,53 @@ export async function getAllSongsWithChords(): Promise<SongSuggestion[]> {
       artist_slug: song.artists.slug,
       artist_name: song.artists.name_ja,
       chords: getChordNames(song.chord_sheet),
+    }
+  })
+}
+
+export async function getSongsForSearch(): Promise<SongSearchItem[]> {
+  'use cache'
+  cacheLife('hours')
+  cacheTag('songs')
+  cacheTag('artists')
+
+  if (!hasSupabase()) {
+    return fallbackSongs.map((song) => ({
+      slug: song.slug,
+      title_ja: song.title_ja,
+      title_en: null,
+      title_romaji: song.title_romaji ?? null,
+      capo_default: song.capo_default,
+      artist_slug: song.artist_slug,
+      artist_name: fallbackArtists.find((artist) => artist.slug === song.artist_slug)?.name_ja ?? song.artist_slug,
+    }))
+  }
+
+  const supabase = getSupabase()
+  const { data, error } = await supabase
+    .from('songs')
+    .select('slug, title_ja, title_en, title_romaji, capo_default, artists!inner(slug, name_ja)')
+    .order('title_ja')
+
+  if (error) throw new Error(`Failed to load songs: ${error.message}`)
+
+  return (data ?? []).map((row) => {
+    const song = row as unknown as {
+      slug: string
+      title_ja: string
+      title_en: string | null
+      title_romaji: string | null
+      capo_default: number
+      artists: { slug: string; name_ja: string }
+    }
+    return {
+      slug: song.slug,
+      title_ja: song.title_ja,
+      title_en: song.title_en,
+      title_romaji: song.title_romaji,
+      capo_default: song.capo_default,
+      artist_slug: song.artists.slug,
+      artist_name: song.artists.name_ja,
     }
   })
 }

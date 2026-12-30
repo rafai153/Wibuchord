@@ -47,3 +47,13 @@ export type SongSuggestion = {
   artist_name: string
   chords: string[]
 }
+
+export type SongSearchItem = {
+  slug: string
+  title_ja: string
+  title_en: string | null
+  title_romaji: string | null
+  capo_default: number
+  artist_slug: string
+  artist_name: string
+}
