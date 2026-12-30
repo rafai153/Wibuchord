@@ -10,6 +10,7 @@
     "scrape:ufret": "tsx scripts/scrape-ufret.ts",
     "scrape:chordtela": "tsx scripts/scrape-chordtela.ts",
     "scrape:ultimate-guitar": "tsx scripts/scrape-ultimate-guitar.ts",
+    "scrape:all": "npm run scrape:ufret && npm run scrape:chordtela && npm run scrape:ultimate-guitar",
     "fetch:chord-images": "tsx scripts/fetch-chord-images.ts"
   },
   "dependencies": {

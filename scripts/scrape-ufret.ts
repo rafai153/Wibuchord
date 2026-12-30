@@ -6,6 +6,11 @@ import Kuroshiro from 'kuroshiro'
 import KuromojiAnalyzer from 'kuroshiro-analyzer-kuromoji'
 import type { ChordRow, Segment } from '../src/lib/types'
 import { withLyricRomaji } from './lyric-romaji'
+import {
+  assertChordSequence,
+  assertSourceCapo,
+  extractSheetChordNames,
+} from './source-fidelity'
 
 loadEnv({ path: resolve(process.cwd(), '.env.local') })
 
@@ -328,15 +333,24 @@ export function parseSongPage(html: string, fallbackTitle: string, songId: strin
 
   const chordArrayMatch = html.match(/var\s+ufret_chord_datas\s*=\s*\[([\s\S]*?)\];/)
   let chord_sheet: ChordRow[] = []
+  let sourceChordNames: string[] = []
 
   if (chordArrayMatch) {
     const items = parseChordArray(chordArrayMatch[1])
+    sourceChordNames = items.flatMap((item) =>
+      [...item.matchAll(/\[([^\]]+)\]/g)].map((match) => match[1].trim()).filter(Boolean)
+    )
     // Keep ALL rows including empty ones (spacer rows for chords-only lines)
     chord_sheet = items.map(parseChordLine)
   }
 
   if (chord_sheet.length === 0) {
     chord_sheet = parseRubyChords($)
+    sourceChordNames = []
+    $('p.atfolhyds rt').each((_, el) => {
+      const chord = $(el).text().trim()
+      if (chord) sourceChordNames.push(chord)
+    })
   }
 
   if (chord_sheet.length === 0) {
@@ -344,6 +358,16 @@ export function parseSongPage(html: string, fallbackTitle: string, songId: strin
   }
 
   chord_sheet = transposeChordSheet(chord_sheet, keyOffset)
+
+  assertSourceCapo('ufret', capo_default)
+  if (sourceChordNames.length > 0) {
+    assertChordSequence(
+      'ufret',
+      sourceChordNames.map((name) => transposeUfretChord(name, keyOffset)),
+      extractSheetChordNames(chord_sheet),
+      `song ${songId} raw chords after keyOffset=${keyOffset}`
+    )
+  }
 
   return {
     ufret_id: songId || ($('a[href*="song.php?data="]').first().attr('href')?.match(/data=(\d+)/)?.[1] ?? ''),

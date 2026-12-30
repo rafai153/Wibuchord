@@ -11,6 +11,8 @@ import {
   fetchText,
   getSupabaseFromEnv,
   hasJapanese,
+  isChordToken,
+  normalizeChordName,
   parseCapo,
   parseCliArgs,
   parsePositionalSheet,
@@ -18,6 +20,11 @@ import {
   sleep,
   slugify,
 } from './scrape-common'
+import {
+  assertChordSubsequence,
+  assertSourceCapo,
+  extractSheetChordNames,
+} from './source-fidelity'
 
 const BASE = 'https://www.ultimate-guitar.com'
 const SOURCE = 'ultimate-guitar'
@@ -279,12 +286,25 @@ export function prepareUgLines(content: string): string[] {
 
 export function parseUltimateGuitarContent(content: string): ChordRow[] {
   const lines = prepareUgLines(content)
+  const markedChords = [
+    ...lines
+      .join('\n')
+      .matchAll(new RegExp(`${CHORD_START}([^${CHORD_END}]*)${CHORD_END}`, 'g')),
+  ]
+    .map((match) => normalizeChordName(match[1]))
+    .filter((name) => name && isChordToken(name))
   const rows = parsePositionalSheet(lines, { detectUntaggedChords: true })
   const chordCount = rows.reduce(
     (count, row) => count + row.segments.filter((seg) => seg.type === 'chord').length,
     0
   )
   if (chordCount === 0) throw new Error('No chords found in Ultimate Guitar tab')
+  assertChordSubsequence(
+    'ultimate-guitar',
+    markedChords,
+    extractSheetChordNames(rows),
+    'tagged chords vs parsed sheet'
+  )
   return rows
 }
 
@@ -299,7 +319,10 @@ export function parseUltimateGuitarSongPage(html: string) {
   const title = tab.song_name.replace(/\s+/g, ' ').trim()
   const rows = parseUltimateGuitarContent(content)
   const metaCapo = Number(tabView?.meta?.capo)
-  const capo = Number.isFinite(metaCapo) && metaCapo > 0 ? metaCapo : parseCapo(content)
+  const capo = assertSourceCapo(
+    'ultimate-guitar',
+    Number.isFinite(metaCapo) && metaCapo > 0 ? metaCapo : parseCapo(content)
+  )
 
   return {
     title,

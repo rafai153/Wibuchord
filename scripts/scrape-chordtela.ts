@@ -13,12 +13,18 @@ import {
   hasJapanese,
   parseCapo,
   parseCliArgs,
+  normalizeChordName,
   parsePositionalSheet,
   saveSourceSongs,
   sleep,
   slugify,
   stripTrailingSheetNoise,
 } from './scrape-common'
+import {
+  assertChordSequence,
+  assertSourceCapo,
+  extractSheetChordNames,
+} from './source-fidelity'
 
 const BASE = 'https://www.chordtela.com'
 const SOURCE = 'chordtela'
@@ -214,6 +220,11 @@ export function parseChordTelaSongPage(html: string): { rows: ChordRow[]; capo: 
   if ($sheet.length === 0) throw new Error('No chord sheet block found')
 
   const rawText = extractSheetText($sheet.toString(), $pre.length === 0)
+  const markedChords = [
+    ...rawText.matchAll(new RegExp(`${CHORD_START}([^${CHORD_END}]*)${CHORD_END}`, 'g')),
+  ]
+    .map((match) => normalizeChordName(match[1]))
+    .filter(Boolean)
   let lines = stripTrailingSheetNoise(rawText.split('\n'))
   lines = lines.filter((line) => {
     const trimmed = line.trim()
@@ -229,6 +240,14 @@ export function parseChordTelaSongPage(html: string): { rows: ChordRow[]; capo: 
     0
   )
   if (chordCount === 0) throw new Error('No chords found in ChordTela sheet')
+
+  assertSourceCapo('chordtela', capo)
+  assertChordSequence(
+    'chordtela',
+    markedChords,
+    extractSheetChordNames(rows),
+    'chord sheet vs source markers'
+  )
 
   return { rows, capo }
 }
