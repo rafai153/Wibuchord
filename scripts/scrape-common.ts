@@ -149,14 +149,7 @@ export function isChordToken(token: string): boolean {
 }
 
 export function normalizeChordName(name: string): string {
-  return name
-    .trim()
-    .replace(/\s+/g, '')
-    .replace(/min/gi, 'm')
-    .replace(/M(?=\d|\/|$)/g, 'maj')
-    .replace(/maj(?=$|\/)/, '')
-    .replace(/(\d)b(?=\d)/g, '$1-')
-    .replace(/(\d)#(?=\d)/g, '$1+')
+  return name.trim().replace(/\s+/g, '')
 }
 
 export type ParsedChord = { name: string; column: number }

@@ -193,6 +193,54 @@ function parseChordArray(raw: string): string[] {
   return items.map(decodeJsEscapes)
 }
 
+const NOTE_INDEX: Record<string, number> = {
+  C: 0,
+  D: 2,
+  E: 4,
+  F: 5,
+  G: 7,
+  A: 9,
+  B: 11,
+}
+
+const SHARP_NOTES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+
+function flatNotes(symbol: 'b' | '♭') {
+  return ['C', `D${symbol}`, 'D', `E${symbol}`, 'E', 'F', `G${symbol}`, 'G', `A${symbol}`, 'A', `B${symbol}`, 'B']
+}
+
+export function transposeUfretChord(name: string, semitones: number): string {
+  if (semitones === 0) return name
+
+  return name
+    .split('/')
+    .map((part) => {
+      if (/^N\.?C\.?$/i.test(part.trim())) return part
+      const match = part.match(/^([A-G])([#♭b]?)(.*)$/)
+      if (!match) return part
+
+      const [, letter, accidental, suffix] = match
+      const base = NOTE_INDEX[letter]
+      const accidentalOffset = accidental === '#' ? 1 : accidental === '♭' || accidental === 'b' ? -1 : 0
+      const noteIndex = (base + accidentalOffset + semitones + 120) % 12
+      const useFlat = accidental === '♭' || accidental === 'b'
+      const notes = useFlat ? flatNotes(accidental === '♭' ? '♭' : 'b') : SHARP_NOTES
+      return `${notes[noteIndex]}${suffix}`
+    })
+    .join('/')
+}
+
+function transposeChordSheet(rows: ChordRow[], semitones: number): ChordRow[] {
+  if (semitones === 0) return rows
+  return rows.map((row) => ({
+    segments: row.segments.map((segment) =>
+      segment.type === 'chord'
+        ? { ...segment, name: transposeUfretChord(segment.name, semitones) }
+        : segment
+    ),
+  }))
+}
+
 function parseChordLine(line: string): ChordRow {
   const segments: Segment[] = []
   // Match chord markers [X] or lyric text runs (anything except [ and ])
@@ -256,7 +304,7 @@ function parseRubyChords($: cheerio.CheerioAPI): ChordRow[] {
   return rows
 }
 
-function parseSongPage(html: string, fallbackTitle: string, songId: string): SongMeta {
+export function parseSongPage(html: string, fallbackTitle: string, songId: string): SongMeta {
   const $ = cheerio.load(html)
 
   const title =
@@ -268,9 +316,15 @@ function parseSongPage(html: string, fallbackTitle: string, songId: string): Son
   const lyricist = $('.p-detail-head__lyrics span').first().text().trim() || null
   const composer = $('.p-detail-head__lyrics span').last().text().trim() || lyricist
 
-  // Capo: match the specific key_scrollbar input (not auto_scrollbar/bpm/metronome)
-  const capoMatch = html.match(/name="key_scrollbar"[\s\S]{0,400}?value="(-?\d+)"/)
-  const capo_default = capoMatch ? parseInt(capoMatch[1], 10) : 0
+  // U-Fret has separate key offset and capo controls.
+  // Displayed chords are shifted by (key_scrollbar - key_capo) relative to the raw sheet.
+  const keyMatch = html.match(/name="key_scrollbar"[\s\S]{0,400}?value="(-?\d+)"/)
+  const capoMatch = html.match(/name="key_capo"[\s\S]{0,400}?value="(-?\d+)"/)
+  const keyScrollbar = keyMatch ? parseInt(keyMatch[1], 10) : 0
+  const keyCapo = capoMatch ? parseInt(capoMatch[1], 10) : 0
+  const capo_default = keyCapo > 0 ? keyCapo : 0
+  let keyOffset = keyScrollbar - keyCapo
+  if (keyOffset < -12) keyOffset += 12
 
   const chordArrayMatch = html.match(/var\s+ufret_chord_datas\s*=\s*\[([\s\S]*?)\];/)
   let chord_sheet: ChordRow[] = []
@@ -288,6 +342,8 @@ function parseSongPage(html: string, fallbackTitle: string, songId: string): Son
   if (chord_sheet.length === 0) {
     throw new Error(`No chord data found for ${title} (ID: ${songId})`)
   }
+
+  chord_sheet = transposeChordSheet(chord_sheet, keyOffset)
 
   return {
     ufret_id: songId || ($('a[href*="song.php?data="]').first().attr('href')?.match(/data=(\d+)/)?.[1] ?? ''),
@@ -445,7 +501,9 @@ async function main() {
   console.log('\nDone.')
 }
 
-main().catch((err) => {
-  console.error(err)
-  process.exit(1)
-})
+if (require.main === module) {
+  main().catch((err) => {
+    console.error(err)
+    process.exit(1)
+  })
+}

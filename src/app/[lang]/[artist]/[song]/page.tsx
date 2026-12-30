@@ -167,7 +167,7 @@ async function SongContent({
             <dl className="mt-2 space-y-2 text-xs">
               <div className="flex justify-between gap-2">
                 <dt className="text-zinc-500">{t.capoDefault}</dt>
-                <dd className="font-medium">{songData.capo_default}</dd>
+                <dd className="font-medium">{Math.max(0, songData.capo_default)}</dd>
               </div>
               <div className="flex justify-between gap-2">
                 <dt className="text-zinc-500">{t.lyricist}</dt>
@@ -245,6 +245,7 @@ async function SongContent({
           </header>
 
           <ChordSheet
+            key={`${artistSlug}/${songSlug}`}
             rows={songData.chord_sheet}
             capoDefault={songData.capo_default}
             locale={lang as 'en' | 'ja' | 'id'}

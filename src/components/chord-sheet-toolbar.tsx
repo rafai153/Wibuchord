@@ -3,25 +3,32 @@
 import { useState, type ReactNode } from 'react'
 
 type ChordSheetToolbarProps = {
-  capoDefault: number
+  capo: number
+  onCapoChange: (capo: number) => void
   locale: 'en' | 'ja' | 'id'
   semitones: number
   onTransposeChange: (semitones: number) => void
+  canReset: boolean
+  onReset: () => void
+  hint?: string
   romajiEnabled: boolean
   onRomajiToggle: () => void
   children?: ReactNode
 }
 
 export function ChordSheetToolbar({
-  capoDefault,
+  capo,
+  onCapoChange,
   locale,
   semitones,
   onTransposeChange,
+  canReset,
+  onReset,
+  hint,
   romajiEnabled,
   onRomajiToggle,
   children,
 }: ChordSheetToolbarProps) {
-  const [capo, setCapo] = useState(capoDefault)
   const [instrument, setInstrument] = useState('guitar')
 
   const labels = {
@@ -68,7 +75,7 @@ export function ChordSheetToolbar({
   }
 
   function handleCapoChange(delta: number) {
-    setCapo((value) => Math.max(-9, Math.min(9, value + delta)))
+    onCapoChange(Math.max(0, Math.min(12, capo + delta)))
   }
 
   const instruments = [
@@ -151,10 +158,10 @@ export function ChordSheetToolbar({
           >
             +
           </button>
-          {semitones !== 0 && (
+          {canReset && (
             <button
               type="button"
-              onClick={() => onTransposeChange(0)}
+              onClick={onReset}
               className="ml-1 rounded-full bg-white px-3 py-1 text-xs ring-1 ring-zinc-300 hover:bg-zinc-100 dark:bg-zinc-900 dark:ring-zinc-700 dark:hover:bg-zinc-800"
             >
               {labels.reset}
@@ -162,6 +169,8 @@ export function ChordSheetToolbar({
           )}
         </div>
       </div>
+
+      {hint && <p className="-mt-1 text-xs text-zinc-500 dark:text-zinc-400">{hint}</p>}
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-200 pt-3 dark:border-zinc-800">
         <button

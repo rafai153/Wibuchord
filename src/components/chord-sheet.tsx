@@ -10,18 +10,25 @@ const SHARP = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 const FLAT = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B']
 
 function transposeChord(name: string, semitones: number): string {
+  if (semitones === 0) return name
+
   const slash = name.split('/')
   return slash
     .map((part) => {
-      const match = part.match(/^([A-G])([#b]?)(.*)$/)
+      if (/^N\.?C\.?$/i.test(part.trim())) return part
+      const match = part.match(/^([A-G])([#b♭]?)(.*)$/)
       if (!match) return part
 
       const [, letter, accidental, suffix] = match
       const baseIndex = SHARP.indexOf(letter)
-      const acc = accidental === '#' ? 1 : accidental === 'b' ? -1 : 0
-      const newIndex = (baseIndex + acc + semitones + 24) % 12
+      const acc = accidental === '#' ? 1 : accidental === 'b' || accidental === '♭' ? -1 : 0
+      const newIndex = (baseIndex + acc + semitones + 240) % 12
 
-      const useFlat = ['F', 'D', 'A', 'E', 'C'].includes(SHARP[newIndex]) && semitones < 0
+      const sourceFlat = accidental === 'b' || accidental === '♭'
+      const sourceSharp = accidental === '#'
+      const useFlat =
+        sourceFlat ||
+        (!sourceSharp && semitones < 0 && ['F', 'D', 'A', 'E', 'C'].includes(SHARP[newIndex]))
       const notes = useFlat ? FLAT : SHARP
       return `${notes[newIndex]}${suffix}`
     })
@@ -38,8 +45,16 @@ type ChordSheetProps = {
 }
 
 export function ChordSheet({ rows, capoDefault, locale, t }: ChordSheetProps) {
+  const sourceCapo = Math.max(0, capoDefault)
   const [semitones, setSemitones] = useState(0)
+  const [capo, setCapo] = useState(sourceCapo)
   const [romajiEnabled, setRomajiEnabled] = useState(false)
+  const chordShift = semitones + (sourceCapo - capo)
+
+  function handleReset() {
+    setSemitones(0)
+    setCapo(sourceCapo)
+  }
 
   function renderLyricText(lyric: LyricSegment) {
     const { text, romaji } = lyric
@@ -61,10 +76,14 @@ export function ChordSheet({ rows, capoDefault, locale, t }: ChordSheetProps) {
           {t.features}
         </h2>
         <ChordSheetToolbar
-          capoDefault={capoDefault}
+          capo={capo}
+          onCapoChange={setCapo}
           locale={locale}
           semitones={semitones}
           onTransposeChange={setSemitones}
+          canReset={semitones !== 0 || capo !== sourceCapo}
+          onReset={handleReset}
+          hint={t.capoHint}
           romajiEnabled={romajiEnabled}
           onRomajiToggle={() => setRomajiEnabled((enabled) => !enabled)}
         >
@@ -87,7 +106,7 @@ export function ChordSheet({ rows, capoDefault, locale, t }: ChordSheetProps) {
               if (currentChord || currentLyrics.length > 0) {
                 pairs.push({ chord: currentChord, lyrics: currentLyrics })
               }
-              currentChord = transposeChord(seg.name, semitones)
+              currentChord = transposeChord(seg.name, chordShift)
               currentLyrics = []
             } else {
               currentLyrics.push(seg)

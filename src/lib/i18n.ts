@@ -14,7 +14,8 @@ const dictionary: Record<Locale, Record<string, string>> = {
     searchSongs: 'Search songs…',
     capo: 'Capo',
     capoFret: 'Capo fret',
-    capoHint: 'Select capo position to make chords easier to play.',
+    capoHint:
+      'Capo changes chord shapes while keeping the same key. Transpose changes the song key.',
     transpose: 'Transpose',
     reset: 'Reset',
     key: 'Key',
@@ -76,7 +77,8 @@ const dictionary: Record<Locale, Record<string, string>> = {
     searchSongs: '曲を検索…',
     capo: 'カポ',
     capoFret: 'カポ位置',
-    capoHint: 'カポ位置を選ぶと、弾きやすいコードになります。',
+    capoHint:
+      'カポはキーを変えずにコードの押さえ方を変えます。トランスポーズは曲のキーを変更します。',
     transpose: 'トランスポーズ',
     reset: 'リセット',
     key: 'キー',
@@ -138,7 +140,8 @@ const dictionary: Record<Locale, Record<string, string>> = {
     searchSongs: 'Cari lagu…',
     capo: 'Capo',
     capoFret: 'Posisi capo',
-    capoHint: 'Pilih posisi capo agar chord lebih mudah dimainkan.',
+    capoHint:
+      'Capo mengubah bentuk chord tanpa mengubah nada dasar lagu. Transpose mengubah nada dasar lagu.',
     transpose: 'Transposisi',
     reset: 'Reset',
     key: 'Nada',
