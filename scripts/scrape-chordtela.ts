@@ -31,6 +31,12 @@ const ARTISTS = [
     name_en: 'Wali',
     chordtela_slug: 'wali',
   },
+  {
+    slug: 'ada-band',
+    name_ja: 'Ada Band',
+    name_en: 'Ada Band',
+    chordtela_slug: 'ada-band',
+  },
 ]
 
 type ArtistConfig = (typeof ARTISTS)[number]
@@ -110,11 +116,18 @@ export function parseArtistPage(html: string, artistName: string) {
     if (!rawTitle) return
 
     const parts = rawTitle.split(/\s+-\s+/)
-    const owner = (parts[0] ?? rawTitle).replace(/^Kunci Gitar\s+/i, '').trim()
-    const ownerLower = owner.toLowerCase()
-    if (!(ownerLower === artistLower || ownerLower.startsWith(`${artistLower} `))) return
+    const firstPart = (parts[0] ?? rawTitle).replace(/^Kunci Gitar\s+/i, '').trim()
+    const restParts = parts.slice(1).join(' - ').trim()
+    const firstOwnerLower = firstPart.toLowerCase()
+    const restOwnerLower = restParts.toLowerCase()
+    const firstIsOwner =
+      firstOwnerLower === artistLower || firstOwnerLower.startsWith(`${artistLower} `)
+    const restIsOwner =
+      restOwnerLower === artistLower || restOwnerLower.startsWith(`${artistLower} `)
 
-    let title = parts.length > 1 ? parts.slice(1).join(' - ') : rawTitle
+    if (!firstIsOwner && !restIsOwner) return
+
+    let title = firstIsOwner && parts.length > 1 ? restParts : firstPart
     title = title
       .replace(/^Kunci Gitar\s+/i, '')
       .replace(/\s*\(Chord Dasar\)\s*$/i, '')
@@ -172,7 +185,7 @@ function extractSheetText(sheetHtml: string, collapseBlankLines: boolean): strin
   const $ = cheerio.load(sheetHtml)
   $('script, style').remove()
   $('br').replaceWith('\n')
-  $('a.tbi-tooltip, a.chord').each((_, el) => {
+  $('.tbi-tooltip, a.chord').each((_, el) => {
     const chord = $(el).text().replace(/\s+/g, ' ').trim()
     if (chord) $(el).replaceWith(`${CHORD_START}${chord}${CHORD_END}`)
   })
